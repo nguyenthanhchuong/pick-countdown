@@ -1,26 +1,236 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Trang web của tôi</title>
-  <link rel="stylesheet" href="style.css" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Countdown</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #14171c;
+    color: #f2f0e9;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: 24px;
+  }
+  .card {
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+  }
+  .icon { font-size: 44px; margin-bottom: 8px; }
+  .title {
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0 0 4px;
+  }
+  .subtitle {
+    font-size: 14px;
+    color: #a9a695;
+    margin: 0 0 28px;
+  }
+  .clock {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .unit {
+    background: #1f232b;
+    border-radius: 12px;
+    padding: 16px 18px;
+    min-width: 72px;
+  }
+  .unit .num {
+    font-size: 32px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .unit .label {
+    font-size: 11px;
+    color: #7d7a6c;
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .status {
+    font-size: 14px;
+    color: #a9a695;
+    margin-bottom: 28px;
+    min-height: 20px;
+  }
+  .settings {
+    background: #1f232b;
+    border-radius: 12px;
+    padding: 18px;
+    text-align: left;
+  }
+  .settings summary {
+    cursor: pointer;
+    font-size: 13px;
+    color: #a9a695;
+    outline: none;
+  }
+  .settings-body {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .settings-body label {
+    font-size: 12px;
+    color: #a9a695;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .settings-body input[type="text"],
+  .settings-body input[type="datetime-local"] {
+    width: 100%;
+    background: #14171c;
+    border: 1px solid #33383f;
+    border-radius: 8px;
+    color: #f2f0e9;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  .settings-body button {
+    margin-top: 4px;
+    background: #d85a30;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .settings-body button:active { opacity: 0.85; }
+  .share-link {
+    font-size: 11px;
+    color: #7d7a6c;
+    margin-top: 10px;
+    word-break: break-all;
+  }
+</style>
 </head>
 <body>
-  <header>
-    <h1>Chào mừng đến với trang web của tôi!</h1>
-    <p>Đây là trang web tĩnh đầu tiên, deploy bằng GitHub Pages.</p>
-  </header>
+  <div class="card">
+    <div class="icon">🏓</div>
+    <p class="title" id="event-title">Pickleball</p>
+    <p class="subtitle" id="event-time-label">--</p>
 
-  <main>
-    <button id="clickMe">Bấm vào đây</button>
-    <p id="counter">Đã bấm: 0 lần</p>
-  </main>
+    <div class="clock">
+      <div class="unit"><div class="num" id="d">00</div><div class="label">ngày</div></div>
+      <div class="unit"><div class="num" id="h">00</div><div class="label">giờ</div></div>
+      <div class="unit"><div class="num" id="m">00</div><div class="label">phút</div></div>
+      <div class="unit"><div class="num" id="s">00</div><div class="label">giây</div></div>
+    </div>
 
-  <footer>
-    <p>&copy; 2026 - Xây dựng bằng HTML, CSS, JS.</p>
-  </footer>
+    <p class="status" id="status"></p>
 
-  <script src="script.js"></script>
+    <details class="settings">
+      <summary>Chỉnh countdown</summary>
+      <div class="settings-body">
+        <div>
+          <label for="input-title">Tên sự kiện</label>
+          <input type="text" id="input-title" placeholder="Ví dụ: Pickleball tối nay">
+        </div>
+        <div>
+          <label for="input-datetime">Ngày giờ đích</label>
+          <input type="datetime-local" id="input-datetime">
+        </div>
+        <button onclick="applySettings()">Lưu và tạo link chia sẻ</button>
+        <p class="share-link" id="share-link"></p>
+      </div>
+    </details>
+  </div>
+
+<script>
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function getParams() {
+  const params = new URLSearchParams(window.location.search);
+  const title = params.get('title') || localStorage.getItem('cd_title') || 'Pickleball tối nay';
+  let target = params.get('t');
+  if (!target) target = localStorage.getItem('cd_target');
+  if (!target) {
+    const d = new Date();
+    d.setHours(19, 0, 0, 0);
+    if (d < new Date()) d.setDate(d.getDate() + 1);
+    target = d.toISOString();
+  }
+  return { title, target };
+}
+
+function formatLabel(date) {
+  const opts = { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' };
+  return date.toLocaleString('vi-VN', opts);
+}
+
+let state = getParams();
+
+function render() {
+  document.getElementById('event-title').textContent = state.title;
+  const targetDate = new Date(state.target);
+  document.getElementById('event-time-label').textContent = formatLabel(targetDate);
+  document.getElementById('input-title').value = state.title;
+
+  const localInput = new Date(targetDate.getTime() - targetDate.getTimezoneOffset() * 60000)
+    .toISOString().slice(0, 16);
+  document.getElementById('input-datetime').value = localInput;
+}
+render();
+
+function tick() {
+  const target = new Date(state.target);
+  const now = new Date();
+  const diff = target - now;
+  const statusEl = document.getElementById('status');
+
+  if (diff <= 0) {
+    document.getElementById('d').textContent = '00';
+    document.getElementById('h').textContent = '00';
+    document.getElementById('m').textContent = '00';
+    document.getElementById('s').textContent = '00';
+    statusEl.textContent = 'Đến giờ rồi!';
+    return;
+  }
+
+  const totalSec = Math.floor(diff / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+
+  document.getElementById('d').textContent = pad(days);
+  document.getElementById('h').textContent = pad(hours);
+  document.getElementById('m').textContent = pad(mins);
+  document.getElementById('s').textContent = pad(secs);
+  statusEl.textContent = '';
+}
+tick();
+setInterval(tick, 1000);
+
+function applySettings() {
+  const title = document.getElementById('input-title').value.trim() || 'Countdown';
+  const dtValue = document.getElementById('input-datetime').value;
+  if (!dtValue) return;
+  const target = new Date(dtValue).toISOString();
+
+  localStorage.setItem('cd_title', title);
+  localStorage.setItem('cd_target', target);
+  state = { title, target };
+  render();
+
+  const url = new URL(window.location.href);
+  url.searchParams.set('title', title);
+  url.searchParams.set('t', target);
+  document.getElementById('share-link').textContent = 'Link chia sẻ: ' + url.toString();
+}
+</script>
 </body>
 </html>
