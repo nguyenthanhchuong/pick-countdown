@@ -2,8 +2,15 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Countdown</title>
+<meta name="description" content="Đếm ngược tới giờ đánh pickleball, chia sẻ được bằng link">
+<meta name="theme-color" content="#14171c">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Countdown">
 <style>
   * { box-sizing: border-box; }
   body {
@@ -230,6 +237,15 @@ function applySettings() {
   url.searchParams.set('title', title);
   url.searchParams.set('t', target);
   document.getElementById('share-link').textContent = 'Link chia sẻ: ' + url.toString();
+}
+
+// Đăng ký service worker để cài được ra màn hình chính và mở khi mất mạng.
+// Bọc trong điều kiện vì trình duyệt cũ không có, và lỗi ở đây không được
+// phép làm hỏng trang — đồng hồ vẫn phải chạy kể cả khi không đăng ký nổi.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
 }
 </script>
 </body>
